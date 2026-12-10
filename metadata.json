@@ -1,0 +1,8 @@
+{
+  "name": "Remix SolarGen",
+  "description": "Fractional solar investment, rooftop EPC, zero-investment solar rental, and clean-power procurement powered by AveonRush and a 6-agent smart-grid architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

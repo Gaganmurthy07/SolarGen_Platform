@@ -1,0 +1,316 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'solargen0007@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwnCustomerRegId(registrationId) {
+      return registrationId == (request.auth.uid + '_investor') ||
+        registrationId == (request.auth.uid + '_renter') ||
+        registrationId == (request.auth.uid + '_buyer') ||
+        registrationId == (request.auth.uid + '_vendor');
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'authProvider', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'authProvider', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.authProvider in ['google', 'email_otp'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoleRegistrationKycAndStage(data) {
+      return (!('onboardingStage' in data) || (data.onboardingStage in ['stage_tracking', 'completed'])) &&
+        (!('workStageIndex' in data) || (data.workStageIndex is number && data.workStageIndex >= 1 && data.workStageIndex <= 5)) &&
+        (!('applianceSummary' in data) || (data.applianceSummary is string && data.applianceSummary.size() >= 2 && data.applianceSummary.size() <= 200)) &&
+        (!('estimatedMonthlyKwh' in data) || (data.estimatedMonthlyKwh is number && data.estimatedMonthlyKwh >= 0 && data.estimatedMonthlyKwh <= 1000000)) &&
+        (!('recommendedPlanMode' in data) || (data.recommendedPlanMode in ['self_consume', 'sell_only', 'ev_charging', 'hybrid'])) &&
+        (!('kycFullName' in data) || (data.kycFullName is string && data.kycFullName.size() >= 2 && data.kycFullName.size() <= 120)) &&
+        (!('kycPhoneLast4' in data) || (data.kycPhoneLast4 is string && data.kycPhoneLast4.size() == 4 && data.kycPhoneLast4.matches('^[0-9]{4}$'))) &&
+        (!('kycAadhaarLast4' in data) || (data.kycAadhaarLast4 is string && data.kycAadhaarLast4.size() == 4 && data.kycAadhaarLast4.matches('^[0-9]{4}$'))) &&
+        (!('kycAddress' in data) || (data.kycAddress is string && data.kycAddress.size() >= 5 && data.kycAddress.size() <= 240)) &&
+        (!('kycDocType' in data) || (data.kycDocType in ['aadhaar', 'pan', 'electricity_bill', 'voter_id', 'passport'])) &&
+        (!('kycDocSha256' in data) || (data.kycDocSha256 is string && data.kycDocSha256.size() == 64 && data.kycDocSha256.matches('^[a-f0-9]{64}$'))) &&
+        (!('kycVerified' in data) || (data.kycVerified is bool));
+    }
+
+    function isValidRoleRegistration(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'role',
+          'housingStatus',
+          'subOption',
+          'status',
+          'planTitle',
+          'capacityKw',
+          'payoutSummary',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'email',
+          'role',
+          'housingStatus',
+          'subOption',
+          'status',
+          'planTitle',
+          'capacityKw',
+          'payoutSummary',
+          'onboardingStage',
+          'workStageIndex',
+          'applianceSummary',
+          'estimatedMonthlyKwh',
+          'recommendedPlanMode',
+          'kycFullName',
+          'kycPhoneLast4',
+          'kycAadhaarLast4',
+          'kycAddress',
+          'kycDocType',
+          'kycDocSha256',
+          'kycVerified',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.role in ['investor', 'renter', 'buyer', 'vendor', 'admin'] &&
+        data.housingStatus in ['own_house', 'no_own_house', 'not_applicable'] &&
+        data.subOption in [
+          'greenfield_investment',
+          'rooftop_own_house',
+          'rooftop_rented_house',
+          'rooftop_rental',
+          'greenfield_rental',
+          'government_buyer',
+          'private_buyer',
+          'vendor_partner',
+          'admin_ops'
+        ] &&
+        data.status in ['active', 'pending_review', 'suspended'] &&
+        data.planTitle is string && data.planTitle.size() >= 2 && data.planTitle.size() <= 120 &&
+        data.capacityKw is number && data.capacityKw >= 0 && data.capacityKw <= 100000 &&
+        data.payoutSummary is string && data.payoutSummary.size() >= 2 && data.payoutSummary.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidRoleRegistrationKycAndStage(data);
+    }
+
+    function isValidCustomerRegistrationChoice(data) {
+      return (
+        data.role == 'investor' && (
+          (data.housingStatus == 'own_house' && data.subOption in ['greenfield_investment', 'rooftop_own_house', 'rooftop_rented_house']) ||
+          (data.housingStatus == 'no_own_house' && data.subOption in ['greenfield_investment', 'rooftop_rented_house'])
+        )
+      ) || (
+        data.role == 'renter' &&
+        data.housingStatus == 'not_applicable' &&
+        data.subOption in ['rooftop_rental', 'greenfield_rental']
+      ) || (
+        data.role == 'buyer' &&
+        data.housingStatus == 'not_applicable' &&
+        data.subOption in ['government_buyer', 'private_buyer']
+      ) || (
+        data.role == 'vendor' &&
+        data.housingStatus == 'not_applicable' &&
+        data.subOption == 'vendor_partner'
+      );
+    }
+
+    function isValidOwnerStageProgression() {
+      return existing().uid == request.auth.uid &&
+        existing().status == 'active' &&
+        (!('onboardingStage' in existing()) || existing().onboardingStage != 'completed') &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['onboardingStage', 'workStageIndex', 'updatedAt']);
+    }
+
+    function isValidOwnerReRegistration() {
+      return existing().uid == request.auth.uid &&
+        existing().status != 'suspended' &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().status == 'active' &&
+        isValidCustomerRegistrationChoice(incoming()) &&
+        (incoming().role != 'investor' || !('kycVerified' in incoming()) || incoming().kycVerified == true) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'housingStatus',
+          'subOption',
+          'status',
+          'planTitle',
+          'capacityKw',
+          'payoutSummary',
+          'onboardingStage',
+          'workStageIndex',
+          'applianceSummary',
+          'estimatedMonthlyKwh',
+          'recommendedPlanMode',
+          'kycFullName',
+          'kycPhoneLast4',
+          'kycAadhaarLast4',
+          'kycAddress',
+          'kycDocType',
+          'kycDocSha256',
+          'kycVerified',
+          'updatedAt'
+        ]);
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && (
+        resource.data.uid == request.auth.uid ||
+        request.auth.token.email == 'solargen0007@gmail.com'
+      );
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        (incoming().email == request.auth.token.email || incoming().email == request.auth.token.email.lower()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isVerified() &&
+        isValidUserAccount(incoming()) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'authProvider', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && isVerified() && (
+        (resource == null && isOwnCustomerRegId(registrationId)) ||
+        (resource != null && (
+          existing().uid == request.auth.uid ||
+          existing().email == request.auth.token.email ||
+          existing().email == request.auth.token.email.lower()
+        )) ||
+        isAdmin()
+      );
+      allow list: if isVerified() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.email == request.auth.token.email ||
+        resource.data.email == request.auth.token.email.lower() ||
+        request.auth.token.email == 'solargen0007@gmail.com'
+      );
+
+      allow create: if isValidId(registrationId) &&
+        isVerified() &&
+        isValidRoleRegistration(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          (
+            incoming().uid == request.auth.uid &&
+            (incoming().email == request.auth.token.email || incoming().email == request.auth.token.email.lower()) &&
+            registrationId == (request.auth.uid + '_' + incoming().role) &&
+            incoming().status == 'active' &&
+            isValidCustomerRegistrationChoice(incoming()) &&
+            (incoming().role != 'investor' || !('kycVerified' in incoming()) || incoming().kycVerified == true)
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isValidId(registrationId) &&
+        isVerified() &&
+        isValidRoleRegistration(incoming()) && (
+          isValidOwnerStageProgression() ||
+          isValidOwnerReRegistration() ||
+          (
+            isAdmin() &&
+            incoming().uid == existing().uid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'role',
+              'housingStatus',
+              'subOption',
+              'status',
+              'planTitle',
+              'capacityKw',
+              'payoutSummary',
+              'onboardingStage',
+              'workStageIndex',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isVerified() && request.auth.token.email == 'solargen0007@gmail.com';
+      allow create: if isValidId(adminId) &&
+        isAdmin() &&
+        isValidAdminGrant(incoming()) &&
+        incoming().uid == adminId &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+  }
+}

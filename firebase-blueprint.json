@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated SolarGen user profile with PII isolated to owner and verified admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google or verified email profile",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "email_otp"],
+          "description": "Authentication provider used to verify identity"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": ["uid", "email", "displayName", "authProvider", "createdAt", "updatedAt"]
+    },
+    "RoleRegistration": {
+      "title": "RoleRegistration",
+      "description": "Verified SolarGen role registration including investor appliance sizing, verified KYC digest, and live work-stage progress.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID or verified user key",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Registered user email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["investor", "renter", "buyer", "vendor", "admin"],
+          "description": "Assigned SolarGen portal role"
+        },
+        "housingStatus": {
+          "type": "string",
+          "enum": ["own_house", "no_own_house", "not_applicable"],
+          "description": "Investor housing ownership option"
+        },
+        "subOption": {
+          "type": "string",
+          "enum": [
+            "greenfield_investment",
+            "rooftop_own_house",
+            "rooftop_rented_house",
+            "rooftop_rental",
+            "greenfield_rental",
+            "government_buyer",
+            "private_buyer",
+            "vendor_partner",
+            "admin_ops"
+          ],
+          "description": "Selected investment, rental, or buyer account category"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending_review", "suspended"],
+          "description": "Registration status"
+        },
+        "planTitle": {
+          "type": "string",
+          "description": "Registered plan or facility summary",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "capacityKw": {
+          "type": "number",
+          "description": "Associated solar allocation in kW"
+        },
+        "payoutSummary": {
+          "type": "string",
+          "description": "Customer-facing billing, rent, or payout cadence summary",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "onboardingStage": {
+          "type": "string",
+          "enum": ["stage_tracking", "completed"],
+          "description": "Investor commissioning stage state"
+        },
+        "workStageIndex": {
+          "type": "number",
+          "description": "Current live installation milestone index from 1 to 5"
+        },
+        "applianceSummary": {
+          "type": "string",
+          "description": "Compact summary of household/site appliance load and monthly units",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "estimatedMonthlyKwh": {
+          "type": "number",
+          "description": "Calculated monthly consumption baseline in kWh"
+        },
+        "recommendedPlanMode": {
+          "type": "string",
+          "enum": ["self_consume", "sell_only", "ev_charging", "hybrid"],
+          "description": "Selected solar consumption or payout dispatch mode"
+        },
+        "kycFullName": {
+          "type": "string",
+          "description": "Verified applicant full legal name",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "kycPhoneLast4": {
+          "type": "string",
+          "description": "Last 4 digits of OTP-verified mobile number",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "kycAadhaarLast4": {
+          "type": "string",
+          "description": "Last 4 digits of OTP-verified Aadhaar ID (never stores full 12 digits)",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "kycAddress": {
+          "type": "string",
+          "description": "Verified installation or billing address",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "kycDocType": {
+          "type": "string",
+          "enum": ["aadhaar", "pan", "electricity_bill", "voter_id", "passport"],
+          "description": "Type of government document verified in-memory"
+        },
+        "kycDocSha256": {
+          "type": "string",
+          "description": "Non-reversible SHA-256 verification digest of authentic document",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "kycVerified": {
+          "type": "boolean",
+          "description": "True only after Agentic AI & forensic checks pass"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "housingStatus",
+        "subOption",
+        "status",
+        "planTitle",
+        "capacityKw",
+        "payoutSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Explicit admin access record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user profile PII readable and editable only by the owning verified user or admin."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/RoleRegistration" },
+      "description": "Role registrations and onboarding progress read/created by owner/admin; contains masked KYC digests without raw document uploads."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Admin role directory managed strictly by existing verified admins."
+    }
+  }
+}
